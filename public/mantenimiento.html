@@ -9,31 +9,25 @@
     <link rel="preload" href="/fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-    <header class="topbar" id="topbar"></header>
-    <main>
-        <h1>Mantenimiento</h1>
-        <div class="barra" id="pestanas"></div>
-
-        <div class="barra">
-            <input type="search" id="buscar" class="crece" placeholder="Buscar" autocomplete="off">
-            <button id="btnNuevo">Nuevo</button>
+<body class="app">
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <aside class="lateral" id="lateral"></aside>
+    <main id="contenido" tabindex="-1">
+        <header class="titulo">
+            <div><h1>Mantenimiento</h1><p id="resumen" role="status"></p></div>
+            <button type="button" class="boton" id="btnNuevo"></button>
+        </header>
+        <div class="filtros">
+            <div class="segmentos" id="pestanas" role="group" aria-label="Qué mantener"></div>
+            <label class="buscador chico"><svg class="i" aria-hidden="true"><use href="/img/iconos.svg#buscar"/></svg><span class="sr">Buscar</span>
+                <input type="search" id="buscar" placeholder="Buscar" autocomplete="off"></label>
         </div>
-        <div id="error" class="error oculto" role="alert"></div>
-        <div class="tabla-scroll"><table>
+        <div id="error" class="error" role="alert" hidden></div>
+        <div class="hoja tabla-hoja"><table>
             <thead id="cabecera"></thead>
             <tbody id="filas"></tbody>
         </table></div>
     </main>
-
-    <dialog id="dlgForm">
-        <form method="dialog" id="formulario">
-            <h2 id="formTitulo"></h2>
-            <div id="campos"></div>
-            <div id="formError" class="error oculto"></div>
-            <div class="pie"><button type="button" class="sec" id="btnCancelar">Cancelar</button><button type="submit">Guardar</button></div>
-        </form>
-    </dialog>
 
     <script src="/socket.io/socket.io.js"></script>
     <script type="module" src="/js/mantenimiento.js"></script>

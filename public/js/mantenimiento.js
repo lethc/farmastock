@@ -1,14 +1,16 @@
 // Pantalla genérica de mantenimiento: cada entidad se describe con un objeto y el mismo código
 // dibuja la tabla, el formulario y las llamadas a la API.
 import { api, esc } from './api.js'
-import { iniciarPagina } from './layout.js'
+import { aspecto, COLORES, envase, SIMBOLOS } from './envase.js'
+import { iniciarPagina, NOMBRE_ROL } from './layout.js'
+import { abrirDialogo, cabeceraDialogo, chapa, confirmar, icono, mostrarError, pintar, plural, toast } from './piezas.js'
 
 const usuario = iniciarPagina()
 const $ = (id) => document.getElementById(id)
 
 const ENTIDADES = {
     clientes: {
-        titulo: 'Clientes', ruta: '/clientes', roles: ['admin', 'vendedor'], borrar: ['admin'],
+        titulo: 'Clientes', uno: 'cliente', nuevo: 'Nuevo cliente', ruta: '/clientes', roles: ['admin', 'vendedor'], borrar: ['admin'],
         campos: [
             { n: 'nombre', l: 'Nombre', req: true }, { n: 'apellido', l: 'Apellido', req: true },
             { n: 'dni', l: 'DNI' }, { n: 'telefono', l: 'Teléfono' },
@@ -17,12 +19,16 @@ const ENTIDADES = {
         columnas: ['apellido', 'nombre', 'dni', 'telefono', 'email']
     },
     categorias: {
-        titulo: 'Categorías', ruta: '/categorias', roles: ['admin'], borrar: ['admin'],
-        campos: [{ n: 'nombre', l: 'Nombre', req: true }, { n: 'descripcion', l: 'Descripción' }, { n: 'activa', l: 'Activa', tipo: 'bool', defecto: true }],
-        columnas: ['nombre', 'descripcion', 'activa']
+        titulo: 'Categorías', uno: 'categoría', nuevo: 'Nueva categoría', ruta: '/categorias', roles: ['admin'], borrar: ['admin'],
+        campos: [
+            { n: 'nombre', l: 'Nombre', req: true }, { n: 'descripcion', l: 'Descripción' },
+            { n: 'color', l: 'Color', tipo: 'color' }, { n: 'simbolo', l: 'Símbolo', tipo: 'simbolo' },
+            { n: 'activa', l: 'Activa', tipo: 'bool', defecto: true }
+        ],
+        columnas: ['nombre', 'descripcion', 'activa'], dibujo: true
     },
     proveedores: {
-        titulo: 'Proveedores', ruta: '/proveedores', roles: ['admin'], borrar: ['admin'],
+        titulo: 'Proveedores', uno: 'proveedor', nuevo: 'Nuevo proveedor', ruta: '/proveedores', roles: ['admin'], borrar: ['admin'],
         campos: [
             { n: 'nombre', l: 'Nombre', req: true }, { n: 'ruc', l: 'RUC' }, { n: 'telefono', l: 'Teléfono' },
             { n: 'email', l: 'Email', tipo: 'email' }, { n: 'direccion', l: 'Dirección' }
@@ -30,13 +36,13 @@ const ENTIDADES = {
         columnas: ['nombre', 'ruc', 'telefono', 'email']
     },
     usuarios: {
-        titulo: 'Usuarios', ruta: '/usuarios', rutaAlta: '/auth/register', roles: ['admin'], borrar: [],
+        titulo: 'Usuarios', uno: 'usuario', nuevo: 'Nuevo usuario', ruta: '/usuarios', rutaAlta: '/auth/register', roles: ['admin'], borrar: [],
         campos: [
             { n: 'nombre', l: 'Nombre', req: true },
             { n: 'email', l: 'Email', tipo: 'email', req: true, soloAlta: true },
             { n: 'password', l: 'Contraseña (mínimo 8 caracteres)', tipo: 'password', soloAlta: true, req: true },
             { n: 'password', l: 'Nueva contraseña (vacío = no cambiar)', tipo: 'password', soloEdicion: true },
-            { n: 'rol', l: 'Rol', tipo: 'select', opciones: ['admin', 'vendedor', 'almacen'], defecto: 'vendedor' },
+            { n: 'rol', l: 'Rol', tipo: 'select', opciones: NOMBRE_ROL, defecto: 'vendedor' },
             { n: 'activo', l: 'Cuenta activa', tipo: 'bool', defecto: true }
         ],
         columnas: ['nombre', 'email', 'rol', 'activo']
@@ -46,107 +52,140 @@ const ENTIDADES = {
 const disponibles = Object.entries(ENTIDADES).filter(([, e]) => e.roles.includes(usuario?.rol))
 let clave = disponibles[0]?.[0]
 let filas = []
-let editando = null // documento en edición o null si es alta
 
 const entidad = () => ENTIDADES[clave]
 const etiquetaColumna = (n) => entidad().campos.find((c) => c.n === n)?.l.replace(/ \(.*\)/, '') || n
+const nombreDe = (doc) => [doc.nombre, doc.apellido].filter(Boolean).join(' ')
 
-function mostrar(idError, texto) {
-    $(idError).textContent = texto || ''
-    $(idError).classList.toggle('oculto', !texto)
+// ---------- Tabla ----------
+function celda(doc, columna) {
+    const valor = doc[columna]
+    if (typeof valor === 'boolean') return chapa(valor ? 'Sí' : 'No', valor ? 'info' : 'mal')
+    if (columna === 'rol') return esc(NOMBRE_ROL[valor] || valor)
+    return esc(valor || '—')
 }
 
-function celda(valor) {
-    if (typeof valor === 'boolean') return `<span class="badge ${valor ? 'ok' : 'mal'}">${valor ? 'Sí' : 'No'}</span>`
-    return esc(valor ?? '—')
+function fila(doc) {
+    const e = entidad()
+    const nombre = esc(nombreDe(doc))
+    return `<tr>${e.dibujo ? `<td class="celda-dibujo">${envase({ envase: 'caja', categoria: doc })}</td>` : ''}
+        ${e.columnas.map((c) => `<td data-titulo="${esc(etiquetaColumna(c))}">${celda(doc, c)}</td>`).join('')}
+        <td class="acciones">
+            <button type="button" class="boton suave" data-editar="${doc._id}" data-foco="${doc._id}" aria-label="Editar ${nombre}">Editar</button>
+            ${e.borrar.includes(usuario.rol) ? `<button type="button" class="enlace peligro" data-borrar="${doc._id}" aria-label="Eliminar ${nombre}">Eliminar</button>` : ''}
+        </td></tr>`
 }
 
 function pintarPestanas() {
-    $('pestanas').innerHTML = disponibles.map(([k, e]) =>
-        `<button class="${k === clave ? '' : 'sec'}" data-clave="${k}">${e.titulo}</button>`).join('')
+    const e = entidad()
+    pintar($('pestanas'), disponibles.map(([k, { titulo }]) =>
+        `<button type="button" data-clave="${k}" data-foco="${k}" aria-pressed="${k === clave}">${titulo}</button>`).join(''))
+    $('pestanas').hidden = disponibles.length < 2
+    $('btnNuevo').innerHTML = `${icono('mas')}${e.nuevo}`
+    $('cabecera').innerHTML = `<tr>${e.dibujo ? '<th><span class="sr">Dibujo</span></th>' : ''}${e.columnas.map((c) => `<th>${esc(etiquetaColumna(c))}</th>`).join('')}<th><span class="sr">Acciones</span></th></tr>`
 }
 
 async function cargar() {
-    const e = entidad()
+    const pedida = clave
     try {
-        mostrar('error', '')
-        filas = await api(e.ruta, { params: { q: $('buscar').value.trim() } })
-        $('cabecera').innerHTML = `<tr>${e.columnas.map((c) => `<th>${esc(etiquetaColumna(c))}</th>`).join('')}<th>Acciones</th></tr>`
-        $('filas').innerHTML = filas.length ? filas.map((f) => `<tr>
-            ${e.columnas.map((c) => `<td>${celda(f[c])}</td>`).join('')}
-            <td><div class="acciones">
-                <button class="sec chico" data-editar="${f._id}">Editar</button>
-                ${e.borrar.includes(usuario.rol) ? `<button class="peligro chico" data-borrar="${f._id}">Eliminar</button>` : ''}
-            </div></td>
-        </tr>`).join('') : `<tr><td colspan="${e.columnas.length + 1}" class="vacio">Sin registros.</td></tr>`
+        const recibidas = await api(entidad().ruta, { params: { q: $('buscar').value.trim() } })
+        if (pedida !== clave) return // se cambió de pestaña mientras llegaba la respuesta
+        filas = recibidas
+        mostrarError($('error'), '')
+        pintar($('filas'), filas.map(fila).join('') || `<tr><td colspan="9" class="vacio">${$('buscar').value.trim() ? 'Nada coincide con la búsqueda.' : 'Todavía no hay registros.'}</td></tr>`)
+        $('resumen').textContent = plural(filas.length, 'registro', 'registros')
     } catch (error) {
-        mostrar('error', error.message)
+        mostrarError($('error'), error.message)
     }
+}
+
+// ---------- Formulario ----------
+function elegir(c, opciones, valor, dibujar) {
+    return `<fieldset class="elegir ${c.tipo}"><legend>${esc(c.l)}</legend>${Object.entries(opciones).map(([clave, [nombre, dato]]) =>
+        `<label title="${nombre}"><input type="radio" name="${c.n}" value="${clave}" aria-label="${nombre}" ${clave === valor ? 'checked' : ''}><span class="dibujo">${dibujar(dato)}</span></label>`).join('')}</fieldset>`
 }
 
 function campoHTML(c, valor) {
     if (c.tipo === 'bool') {
-        return `<label class="check"><input type="checkbox" name="${c.n}" ${valor ? 'checked' : ''}> ${esc(c.l)}</label>`
+        return `<label class="marcar"><input type="checkbox" name="${c.n}" ${valor ? 'checked' : ''}> ${esc(c.l)}</label>`
     }
     if (c.tipo === 'select') {
-        return `<label>${esc(c.l)}<select name="${c.n}">${c.opciones.map((o) => `<option ${o === valor ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></label>`
+        return `<label class="campo">${esc(c.l)}<select name="${c.n}">${Object.entries(c.opciones).map(([o, nombre]) => `<option value="${o}" ${o === valor ? 'selected' : ''}>${esc(nombre)}</option>`).join('')}</select></label>`
     }
-    return `<label>${esc(c.l)}<input name="${c.n}" type="${c.tipo || 'text'}" value="${esc(c.tipo === 'password' ? '' : valor ?? '')}" ${c.req ? 'required' : ''} ${c.tipo === 'password' ? 'minlength="8" autocomplete="new-password"' : ''}></label>`
+    if (c.tipo === 'color') return elegir(c, COLORES, valor, (color) => `<i style="--c:${color}"></i>`)
+    if (c.tipo === 'simbolo') return elegir(c, SIMBOLOS, valor, (trazo) => `<svg class="simbolo" viewBox="-12 -12 24 24" aria-hidden="true">${trazo}</svg>`)
+    return `<label class="campo">${esc(c.l)}<input name="${c.n}" type="${c.tipo || 'text'}" value="${esc(c.tipo === 'password' ? '' : valor ?? '')}" ${c.req ? 'required' : ''} ${c.tipo === 'password' ? 'minlength="8" autocomplete="new-password"' : 'autocomplete="off"'}></label>`
 }
 
 function abrirFormulario(doc) {
-    editando = doc
     const e = entidad()
-    $('formTitulo').textContent = `${doc ? 'Editar' : 'Nuevo'} — ${e.titulo}`
     const campos = e.campos.filter((c) => !(doc ? c.soloAlta : c.soloEdicion))
-    $('campos').innerHTML = campos.map((c) => campoHTML(c, doc ? doc[c.n] : c.defecto)).join('')
-    mostrar('formError', '')
-    $('dlgForm').showModal()
+    // Una categoría sin color o símbolo propone los que ya se están mostrando
+    const actual = e.dibujo ? { ...doc, ...aspecto(doc || { nombre: '' }) } : doc || {}
+    const dialogo = abrirDialogo(`<form>
+        ${cabeceraDialogo(doc ? `Editar ${e.uno}` : e.nuevo, '', e.dibujo ? '<span class="muestra"></span>' : '')}
+        ${campos.map((c) => campoHTML(c, doc || e.dibujo ? actual[c.n] ?? c.defecto : c.defecto)).join('')}
+        <div class="error" role="alert" hidden></div>
+        <button class="boton grande">Guardar</button>
+    </form>`)
+    const formulario = dialogo.querySelector('form')
+    const leer = () => Object.fromEntries(campos.map((c) => {
+        const entrada = formulario.elements[c.n]
+        return [c.n, c.tipo === 'bool' ? entrada.checked : entrada.value]
+    }))
+    if (e.dibujo) {
+        const dibujar = () => { dialogo.querySelector('.muestra').innerHTML = envase({ envase: 'caja', categoria: leer() }) }
+        dibujar()
+        formulario.addEventListener('input', dibujar)
+    }
+
+    formulario.addEventListener('submit', async (ev) => {
+        ev.preventDefault()
+        const cuerpo = leer()
+        if (doc && cuerpo.password === '') delete cuerpo.password
+        const boton = formulario.querySelector('.grande')
+        boton.disabled = true
+        try {
+            if (doc) await api(`${e.ruta}/${doc._id}`, { metodo: 'PUT', cuerpo })
+            else await api(e.rutaAlta || e.ruta, { metodo: 'POST', cuerpo })
+            dialogo.close()
+            toast(`${nombreDe(cuerpo)}: guardado`, 'bien')
+            await cargar()
+        } catch (error) {
+            mostrarError(dialogo.querySelector('.error'), error.message)
+            boton.disabled = false
+        }
+    })
 }
 
-$('formulario').addEventListener('submit', async (ev) => {
-    ev.preventDefault()
-    const e = entidad()
-    const cuerpo = {}
-    for (const c of e.campos.filter((c) => !(editando ? c.soloAlta : c.soloEdicion))) {
-        const entrada = $('formulario').elements[c.n]
-        cuerpo[c.n] = c.tipo === 'bool' ? entrada.checked : entrada.value
-    }
-    if (editando && cuerpo.password === '') delete cuerpo.password
+async function borrar(doc) {
+    const seguro = await confirmar({ titulo: `¿Eliminar ${nombreDe(doc)}?`, texto: 'Esta acción no se puede deshacer.', boton: 'Eliminar' })
+    if (!seguro) return
     try {
-        if (editando) await api(`${e.ruta}/${editando._id}`, { metodo: 'PUT', cuerpo })
-        else await api(e.rutaAlta || e.ruta, { metodo: 'POST', cuerpo })
-        $('dlgForm').close()
+        await api(`${entidad().ruta}/${doc._id}`, { metodo: 'DELETE' })
+        toast(`${nombreDe(doc)}: eliminado`, 'bien')
         await cargar()
     } catch (error) {
-        mostrar('formError', error.message)
+        mostrarError($('error'), error.message)
     }
-})
+}
 
-$('btnCancelar').addEventListener('click', () => $('dlgForm').close())
 $('btnNuevo').addEventListener('click', () => abrirFormulario(null))
-
 $('pestanas').addEventListener('click', (ev) => {
-    const b = ev.target.closest('button[data-clave]')
-    if (!b) return
-    clave = b.dataset.clave
+    const boton = ev.target.closest('[data-clave]')
+    if (!boton) return
+    clave = boton.dataset.clave
     $('buscar').value = ''
+    $('filas').innerHTML = ''
     pintarPestanas()
     cargar()
 })
-
-$('filas').addEventListener('click', async (ev) => {
-    const b = ev.target.closest('button')
-    if (!b) return
-    if (b.dataset.editar) abrirFormulario(filas.find((f) => f._id === b.dataset.editar))
-    if (b.dataset.borrar && confirm('¿Eliminar este registro? Esta acción no se puede deshacer.')) {
-        try {
-            await api(`${entidad().ruta}/${b.dataset.borrar}`, { metodo: 'DELETE' })
-            await cargar()
-        } catch (error) {
-            mostrar('error', error.message)
-        }
-    }
+$('filas').addEventListener('click', (ev) => {
+    const boton = ev.target.closest('button')
+    if (!boton) return
+    const doc = filas.find((f) => f._id === (boton.dataset.editar || boton.dataset.borrar))
+    if (boton.dataset.editar) abrirFormulario(doc)
+    else borrar(doc)
 })
 
 let espera
@@ -156,6 +195,11 @@ $('buscar').addEventListener('input', () => {
 })
 
 if (usuario) {
+    // El vendedor solo mantiene clientes: la página se llama igual que en su menú
+    if (disponibles.length === 1) {
+        document.querySelector('h1').textContent = entidad().titulo
+        document.title = `${entidad().titulo} · FarmaStock`
+    }
     pintarPestanas()
     cargar()
 }

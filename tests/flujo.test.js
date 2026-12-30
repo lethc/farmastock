@@ -233,6 +233,24 @@ test('productos: PUT no modifica el stock; baja lógica; listas de alerta', asyn
     assert.equal((await llamar('GET', `/productos/${p._id}`, { token: tokens.admin })).status, 404)
 })
 
+test('envases: color, símbolo y forma se guardan, llegan con el producto y se validan', async () => {
+    const [categoria] = (await llamar('GET', '/categorias', { token: tokens.admin })).data
+    const cambio = await llamar('PUT', `/categorias/${categoria._id}`, { token: tokens.admin, body: { color: 'oliva', simbolo: 'estrella' } })
+    assert.equal(cambio.data.color, 'oliva')
+    const malColor = await llamar('PUT', `/categorias/${categoria._id}`, { token: tokens.admin, body: { color: 'red;background:url(x)' } })
+    assert.equal(malColor.status, 400)
+
+    const p = productoPorNombre('Omeprazol')
+    const put = await llamar('PUT', `/productos/${p._id}`, { token: tokens.admin, body: { envase: 'frasco', categoria: categoria._id } })
+    assert.equal(put.data.envase, 'frasco')
+    assert.equal((await llamar('PUT', `/productos/${p._id}`, { token: tokens.admin, body: { envase: 'barril' } })).status, 400)
+
+    const leido = await llamar('GET', `/productos/${p._id}`, { token: tokens.vendedor })
+    assert.deepEqual([leido.data.envase, leido.data.categoria.color, leido.data.categoria.simbolo], ['frasco', 'oliva', 'estrella'])
+    const bajo = await llamar('GET', '/productos/bajo-stock', { token: tokens.almacen })
+    assert.equal(bajo.data.find((x) => x.nombre.startsWith('Azitromicina')).categoria.color, 'morado')
+})
+
 test('reportes: resumen con ventas del día e indicadores de inventario', async () => {
     const { status, data } = await llamar('GET', '/reportes/resumen', { token: tokens.admin })
     assert.equal(status, 200)

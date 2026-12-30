@@ -6,7 +6,10 @@ const { diasPorVencer } = require('../config')
 
 // "stock" no está aquí a propósito: solo se modifica desde inventoryService y saleService.
 const CAMPOS_EDITABLES = ['nombre', 'descripcion', 'precio', 'stockMinimo', 'fechaVencimiento',
-    'requiereReceta', 'categoria', 'proveedor']
+    'requiereReceta', 'envase', 'categoria', 'proveedor']
+
+// Lo que la interfaz necesita de la categoría para nombrarla y dibujar sus productos
+const DATOS_CATEGORIA = 'nombre color simbolo'
 
 class ProductService {
     static async getAll({ q, categoria } = {}) {
@@ -17,7 +20,7 @@ class ProductService {
         }
         if (categoria) filtro.categoria = categoria
         return await Product.find(filtro)
-            .populate('categoria', 'nombre')
+            .populate('categoria', DATOS_CATEGORIA)
             .populate('proveedor', 'nombre')
             .sort({ nombre: 1 })
             .limit(500)
@@ -25,7 +28,7 @@ class ProductService {
 
     static async getById(id) {
         const producto = await Product.findOne({ _id: id, activo: true })
-            .populate('categoria', 'nombre')
+            .populate('categoria', DATOS_CATEGORIA)
             .populate('proveedor', 'nombre')
         if (!producto) throw new AppError(404, 'Producto no encontrado')
         return producto
@@ -34,6 +37,7 @@ class ProductService {
     // Productos en o por debajo de su stock mínimo (los más críticos primero)
     static async bajoStock() {
         return await Product.find({ activo: true, $expr: { $lte: ['$stock', '$stockMinimo'] } })
+            .populate('categoria', DATOS_CATEGORIA)
             .populate('proveedor', 'nombre')
             .sort({ stock: 1, nombre: 1 })
     }
@@ -43,6 +47,7 @@ class ProductService {
         const limite = new Date()
         limite.setDate(limite.getDate() + dias)
         return await Product.find({ activo: true, fechaVencimiento: { $lte: limite } })
+            .populate('categoria', DATOS_CATEGORIA)
             .sort({ fechaVencimiento: 1 })
     }
 

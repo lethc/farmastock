@@ -9,20 +9,22 @@
     <link rel="preload" href="/fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-    <div class="login-caja card">
-        <h1 class="marca"><img src="/img/logo.svg" width="276" height="60" alt="FarmaStock"></h1>
-        <form id="formLogin">
-            <label>Correo electrónico
-                <input type="email" id="email" required autocomplete="username" autofocus>
-            </label>
-            <label>Contraseña
-                <input type="password" id="password" required autocomplete="current-password">
-            </label>
-            <div id="mensaje" class="error oculto" role="alert"></div>
-            <button type="submit" class="grande" id="btnIngresar">Ingresar</button>
-        </form>
+<body class="ingreso">
+    <div class="ingreso-estante" aria-hidden="true">
+        <div class="estantes" id="estantes"></div>
+        <p>Lo que hay, lo que falta y lo que está por vencer.</p>
     </div>
+    <main class="ingreso-datos">
+        <h1><img src="/img/logo.svg" width="258" height="56" alt="FarmaStock"></h1>
+        <form id="formLogin">
+            <label class="campo">Correo electrónico
+                <input type="email" id="email" required autocomplete="username" autofocus></label>
+            <label class="campo">Contraseña
+                <input type="password" id="password" required autocomplete="current-password"></label>
+            <div id="mensaje" class="error" role="alert" hidden></div>
+            <button type="submit" class="boton grande" id="btnIngresar">Ingresar</button>
+        </form>
+    </main>
     <script type="module" src="/js/login.js"></script>
 </body>
 </html>

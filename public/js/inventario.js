@@ -1,226 +1,226 @@
-import { api, esc, moneda, fechaCorta, fechaHora, badge, estadoStock, estadoVencimiento } from './api.js'
-import { iniciarPagina, socket } from './layout.js'
+import { api, esc, moneda, fechaHora, fechaVence, estadoVencimiento } from './api.js'
+import { envase, forma } from './envase.js'
+import { alCambiarStock, iniciarPagina } from './layout.js'
+import {
+    abrirDialogo, abrirMovimiento, cabeceraDialogo, chapa, chapaVencimiento, confirmar, icono,
+    mostrarError, nivel, partirNombre, pintar, plural, sinTildes, toast
+} from './piezas.js'
 
 const usuario = iniciarPagina()
 const $ = (id) => document.getElementById(id)
 
 const esAdmin = usuario?.rol === 'admin'
-const puedeEntrada = esAdmin || usuario?.rol === 'almacen'
-const puedeKardex = puedeEntrada
+const puedeEntrada = esAdmin || usuario?.rol === 'almacen' // también ven el kardex
 
 let productos = []
-let seleccionado = null // producto sobre el que se abrió un diálogo
+let categorias = []
+let proveedores = []
 
-// Los botones "Cancelar/Cerrar" de todos los diálogos
-document.querySelectorAll('[data-cerrar]').forEach((b) => b.addEventListener('click', () => b.closest('dialog').close()))
+// ---------- Lista ----------
+const ESTADOS = {
+    todos: ['Todos', () => true],
+    reponer: ['Por reponer', (p) => p.stock <= p.stockMinimo],
+    vencer: ['Por vencer o vencidos', (p) => Boolean(estadoVencimiento(p))],
+    receta: ['Con receta', (p) => p.requiereReceta]
+}
+let estado = 'todos'
 
-function mostrar(idError, texto) {
-    $(idError).textContent = texto || ''
-    $(idError).classList.toggle('oculto', !texto)
+function fila(p) {
+    const [nombre, presentacion] = partirNombre(p.nombre)
+    return `<li>${envase(p)}
+        <span class="nombre"><button type="button" class="abrir" data-accion="ficha" data-id="${p._id}" data-foco="ficha-${p._id}">${esc(nombre)}</button><small>${esc(presentacion)}</small></span>
+        <span class="categoria">${esc(p.categoria?.nombre || 'Sin categoría')}${p.requiereReceta ? chapa('Receta', 'info') : ''}</span>
+        ${nivel(p)}
+        <span class="vence">${chapaVencimiento(p) || fechaVence(p.fechaVencimiento)}</span>
+        <b class="precio">${moneda(p.precio)}</b>
+        ${puedeEntrada ? `<button type="button" class="boton suave" data-accion="entrada" data-id="${p._id}" data-foco="entrada-${p._id}" aria-label="Registrar entrada de ${esc(p.nombre)}">Entrada</button>` : ''}
+        <button type="button" class="redondo" data-accion="ficha" data-id="${p._id}" data-foco="mas-${p._id}" aria-label="Ver ${esc(p.nombre)}">${icono('puntos')}</button></li>`
 }
 
-// ---------- Tabla ----------
-function filtrados() {
-    const texto = $('filtroTexto').value.trim().toLowerCase()
+function pintarLista() {
+    const texto = sinTildes($('filtroTexto').value.trim())
     const categoria = $('filtroCategoria').value
-    const estado = $('filtroEstado').value
-    return productos.filter((p) => {
-        if (texto && !p.nombre.toLowerCase().includes(texto)) return false
-        if (categoria && p.categoria?._id !== categoria) return false
-        if (estado === 'bajo' && p.stock > p.stockMinimo) return false
-        if (estado === 'vence' && !estadoVencimiento(p)) return false
-        return true
-    })
-}
-
-function pintar() {
-    const lista = filtrados()
-    $('filas').innerHTML = lista.length ? lista.map((p) => {
-        const venc = estadoVencimiento(p)
-        const acciones = [
-            puedeEntrada ? `<button class="chico" data-accion="entrada" data-id="${p._id}">Entrada</button>` : '',
-            puedeKardex ? `<button class="sec chico" data-accion="kardex" data-id="${p._id}">Kardex</button>` : '',
-            esAdmin ? `<button class="sec chico" data-accion="ajuste" data-id="${p._id}">Ajustar</button>` : '',
-            esAdmin ? `<button class="sec chico" data-accion="editar" data-id="${p._id}">Editar</button>` : '',
-            esAdmin ? `<button class="peligro chico" data-accion="baja" data-id="${p._id}">Baja</button>` : ''
-        ].join('')
-        return `<tr>
-            <td>${esc(p.nombre)} ${p.requiereReceta ? '<span class="badge info">Receta</span>' : ''}</td>
-            <td>${esc(p.categoria?.nombre || '—')}</td>
-            <td class="num">${moneda(p.precio)}</td>
-            <td class="num">${p.stock} ${badge(estadoStock(p))}</td>
-            <td class="num">${p.stockMinimo}</td>
-            <td>${fechaCorta(p.fechaVencimiento)} ${venc ? badge(venc) : ''}</td>
-            <td><div class="acciones">${acciones}</div></td>
-        </tr>`
-    }).join('') : '<tr><td colspan="7" class="vacio">No hay productos que coincidan.</td></tr>'
-    $('resumen').textContent = `${lista.length} de ${productos.length} productos`
+    const lista = productos.filter((p) => ESTADOS[estado][1](p) &&
+        (!categoria || p.categoria?._id === categoria) && sinTildes(p.nombre).includes(texto))
+    pintar($('filas'), lista.map(fila).join('') ||
+        `<li class="vacio">${productos.length ? 'Ningún producto coincide. Prueba con otro nombre o vuelve a «Todos».' : 'Todavía no hay productos.'}</li>`)
+    pintar($('estados'), Object.entries(ESTADOS).map(([clave, [titulo, cumple]]) =>
+        `<button type="button" data-estado="${clave}" data-foco="${clave}" aria-pressed="${clave === estado}">${titulo} <span>${productos.filter(cumple).length}</span></button>`).join(''))
+    $('resumen').textContent = lista.length === productos.length
+        ? plural(productos.length, 'producto', 'productos') : `${lista.length} de ${productos.length} productos`
 }
 
 async function cargar() {
     try {
-        mostrar('error', '')
         productos = await api('/productos')
-        pintar()
+        mostrarError($('error'), '')
+        pintarLista()
     } catch (error) {
-        mostrar('error', error.message)
+        mostrarError($('error'), error.message)
     }
 }
 
-for (const id of ['filtroTexto', 'filtroCategoria', 'filtroEstado']) $(id).addEventListener('input', pintar)
-
-// ---------- Acciones de fila ----------
-$('filas').addEventListener('click', async (e) => {
-    const boton = e.target.closest('button[data-accion]')
+$('filtroTexto').addEventListener('input', pintarLista)
+$('filtroCategoria').addEventListener('input', pintarLista)
+$('estados').addEventListener('click', (e) => {
+    const boton = e.target.closest('[data-estado]')
     if (!boton) return
-    seleccionado = productos.find((p) => p._id === boton.dataset.id)
-    if (!seleccionado) return
-
-    switch (boton.dataset.accion) {
-        case 'entrada':
-            $('entradaProducto').textContent = `${seleccionado.nombre} — stock actual: ${seleccionado.stock}`
-            $('formEntrada').reset()
-            mostrar('entradaError', '')
-            $('dlgEntrada').showModal()
-            break
-        case 'ajuste':
-            $('ajusteProducto').textContent = `${seleccionado.nombre} — stock en sistema: ${seleccionado.stock}`
-            $('formAjuste').reset()
-            mostrar('ajusteError', '')
-            $('dlgAjuste').showModal()
-            break
-        case 'kardex':
-            await abrirKardex()
-            break
-        case 'editar':
-            abrirProducto(seleccionado)
-            break
-        case 'baja':
-            if (confirm(`¿Dar de baja "${seleccionado.nombre}"? Dejará de mostrarse, pero su historial se conserva.`)) {
-                try {
-                    await api(`/productos/${seleccionado._id}`, { metodo: 'DELETE' })
-                    await cargar()
-                } catch (error) {
-                    mostrar('error', error.message)
-                }
-            }
-            break
-    }
+    estado = boton.dataset.estado
+    pintarLista()
+})
+$('filas').addEventListener('click', (e) => {
+    const boton = e.target.closest('[data-accion]')
+    if (!boton) return
+    const producto = productos.find((p) => p._id === boton.dataset.id)
+    if (boton.dataset.accion === 'entrada') abrirMovimiento(producto, 'entrada', cargar)
+    else abrirFicha(producto)
 })
 
-$('formEntrada').addEventListener('submit', async (e) => {
-    e.preventDefault()
-    try {
-        await api('/inventario/entrada', {
-            metodo: 'POST',
-            cuerpo: { producto: seleccionado._id, cantidad: Number($('entradaCantidad').value), motivo: $('entradaMotivo').value.trim() || undefined }
-        })
-        $('dlgEntrada').close()
-        await cargar()
-    } catch (error) {
-        mostrar('entradaError', error.message)
-    }
-})
+// ---------- Ficha del producto ----------
+function abrirFicha(p) {
+    const [nombre, presentacion] = partirNombre(p.nombre)
+    const dialogo = abrirDialogo(`${cabeceraDialogo(nombre, `<p>${esc(presentacion)}</p>
+        <p class="chapas">${p.requiereReceta ? chapa('Pide receta', 'info') : ''}${chapaVencimiento(p)}</p>`, envase(p, 'grande'))}
+        ${nivel(p)}
+        ${p.descripcion ? `<p class="descripcion">${esc(p.descripcion)}</p>` : ''}
+        <dl class="datos">
+            <div><dt>Precio</dt><dd>${moneda(p.precio)}</dd></div>
+            <div><dt>Vence</dt><dd>${fechaVence(p.fechaVencimiento)}</dd></div>
+            <div><dt>Categoría</dt><dd>${esc(p.categoria?.nombre || 'Sin categoría')}</dd></div>
+            <div><dt>Proveedor</dt><dd>${esc(p.proveedor?.nombre || 'Sin proveedor')}</dd></div>
+        </dl>
+        ${puedeEntrada ? `<div class="acciones">
+            <button type="button" class="boton" data-hacer="entrada">Registrar entrada</button>
+            ${esAdmin ? '<button type="button" class="boton suave" data-hacer="ajuste">Ajustar stock</button><button type="button" class="boton suave" data-hacer="editar">Editar</button>' : ''}
+        </div><h3>Kardex</h3><div class="kardex"><p class="sub">Cargando…</p></div>` : ''}
+        ${esAdmin ? '<button type="button" class="enlace peligro" data-hacer="baja">Dar de baja este producto</button>' : ''}`, 'lado')
+    if (puedeEntrada) cargarKardex(p, dialogo.querySelector('.kardex'))
 
-$('formAjuste').addEventListener('submit', async (e) => {
-    e.preventDefault()
-    try {
-        await api('/inventario/ajuste', {
-            metodo: 'POST',
-            cuerpo: { producto: seleccionado._id, stockReal: Number($('ajusteStock').value), motivo: $('ajusteMotivo').value }
-        })
-        $('dlgAjuste').close()
-        await cargar()
-    } catch (error) {
-        mostrar('ajusteError', error.message)
-    }
-})
-
-async function abrirKardex() {
-    try {
-        const { producto, movimientos } = await api(`/inventario/kardex/${seleccionado._id}`)
-        $('kardexTitulo').textContent = `Kardex — ${producto.nombre}`
-        const clase = { entrada: 'ok', salida: 'aviso', ajuste: 'info' }
-        $('kardexFilas').innerHTML = movimientos.length ? movimientos.map((m) => `<tr>
-            <td>${fechaHora(m.createdAt)}</td>
-            <td><span class="badge ${clase[m.tipo]}">${esc(m.tipo)}</span></td>
-            <td class="num">${m.cantidad > 0 ? '+' : ''}${m.cantidad}</td>
-            <td class="num">${m.stockResultante}</td>
-            <td>${esc(m.motivo || '')}</td>
-            <td>${esc(m.usuario?.nombre || '')}</td>
-        </tr>`).join('') : '<tr><td colspan="6" class="vacio">Sin movimientos.</td></tr>'
-        $('dlgKardex').showModal()
-    } catch (error) {
-        mostrar('error', error.message)
-    }
-}
-
-// ---------- Alta y edición de producto (administrador) ----------
-async function llenarSelects() {
-    const [categorias, proveedores] = await Promise.all([
-        api('/categorias'),
-        esAdmin ? api('/proveedores') : Promise.resolve([])
-    ])
-    $('filtroCategoria').insertAdjacentHTML('beforeend', categorias.map((c) => `<option value="${c._id}">${esc(c.nombre)}</option>`).join(''))
-    $('pCategoria').insertAdjacentHTML('beforeend', categorias.map((c) => `<option value="${c._id}">${esc(c.nombre)}</option>`).join(''))
-    $('pProveedor').insertAdjacentHTML('beforeend', proveedores.map((p) => `<option value="${p._id}">${esc(p.nombre)}</option>`).join(''))
-}
-
-function abrirProducto(p) {
-    $('formProducto').reset()
-    mostrar('productoError', '')
-    $('productoTitulo').textContent = p ? 'Editar producto' : 'Nuevo producto'
-    // El stock no se edita aquí: cambia solo con entradas, ajustes y ventas (queda en el kardex)
-    $('pStockWrap').classList.toggle('oculto', Boolean(p))
-    if (p) {
-        $('pNombre').value = p.nombre
-        $('pDescripcion').value = p.descripcion || ''
-        $('pPrecio').value = p.precio
-        $('pMinimo').value = p.stockMinimo
-        $('pVence').value = p.fechaVencimiento ? p.fechaVencimiento.slice(0, 10) : ''
-        $('pCategoria').value = p.categoria?._id || ''
-        $('pProveedor').value = p.proveedor?._id || ''
-        $('pReceta').checked = p.requiereReceta
-    }
-    $('dlgProducto').showModal()
-}
-
-$('formProducto').addEventListener('submit', async (e) => {
-    e.preventDefault()
-    const cuerpo = {
-        nombre: $('pNombre').value.trim(),
-        descripcion: $('pDescripcion').value.trim(),
-        precio: Number($('pPrecio').value),
-        stockMinimo: Number($('pMinimo').value),
-        fechaVencimiento: $('pVence').value || null,
-        categoria: $('pCategoria').value || null,
-        proveedor: $('pProveedor').value || null,
-        requiereReceta: $('pReceta').checked
-    }
-    const editando = seleccionado && $('productoTitulo').textContent === 'Editar producto'
-    if (!editando) cuerpo.stock = Number($('pStock').value || 0)
-    try {
-        await api(editando ? `/productos/${seleccionado._id}` : '/productos', { metodo: editando ? 'PUT' : 'POST', cuerpo })
-        $('dlgProducto').close()
-        await cargar()
-    } catch (error) {
-        mostrar('productoError', error.message)
-    }
-})
-
-if (esAdmin) {
-    $('btnNuevo').classList.remove('oculto')
-    $('btnNuevo').addEventListener('click', () => {
-        seleccionado = null
-        abrirProducto(null)
+    dialogo.addEventListener('click', (e) => {
+        const accion = e.target.closest('[data-hacer]')?.dataset.hacer
+        if (!accion) return
+        if (accion === 'baja') return darDeBaja(p, dialogo)
+        dialogo.close()
+        if (accion === 'editar') abrirProducto(p)
+        else abrirMovimiento(p, accion, cargar)
     })
+}
+
+const TIPOS = { entrada: 'Entrada', salida: 'Salida', ajuste: 'Ajuste' }
+
+async function cargarKardex(producto, contenedor) {
+    try {
+        const { movimientos } = await api(`/inventario/kardex/${producto._id}`)
+        contenedor.innerHTML = movimientos.length ? `<ol>${movimientos.map((m) => `<li>
+            <b class="${m.cantidad < 0 ? 'baja' : ''}">${m.cantidad > 0 ? '+' : ''}${m.cantidad}</b>
+            <span><strong>${esc(m.motivo || TIPOS[m.tipo])}</strong><small>${TIPOS[m.tipo]}, ${fechaHora(m.createdAt)}${m.usuario?.nombre ? `, ${esc(m.usuario.nombre)}` : ''}</small></span>
+            <span class="saldo">quedan ${m.stockResultante}</span></li>`).join('')}</ol>` : '<p class="sub">Sin movimientos todavía.</p>'
+    } catch (error) {
+        contenedor.innerHTML = `<p class="error">${esc(error.message)}</p>`
+    }
+}
+
+async function darDeBaja(p, ficha) {
+    const seguro = await confirmar({
+        titulo: `¿Dar de baja ${partirNombre(p.nombre)[0]}?`,
+        texto: 'Dejará de mostrarse y no se podrá vender. Su historial se conserva.',
+        boton: 'Dar de baja'
+    })
+    if (!seguro) return
+    ficha.close()
+    try {
+        await api(`/productos/${p._id}`, { metodo: 'DELETE' })
+        toast(`${p.nombre}: dado de baja`, 'bien')
+        await cargar()
+    } catch (error) {
+        mostrarError($('error'), error.message)
+    }
+}
+
+// ---------- Alta y edición (administrador) ----------
+const opciones = (lista, elegida) => `<option value="">Ninguno</option>${lista.map((o) =>
+    `<option value="${o._id}" ${o._id === elegida ? 'selected' : ''}>${esc(o.nombre)}</option>`).join('')}`
+
+// El stock no se edita aquí: cambia solo con entradas, ajustes y ventas (queda en el kardex)
+function abrirProducto(p) {
+    const dialogo = abrirDialogo(`<form>
+        ${cabeceraDialogo(p ? 'Editar producto' : 'Nuevo producto')}
+        <label class="campo">Nombre y presentación <input type="text" name="nombre" value="${esc(p?.nombre)}" required autofocus placeholder="Paracetamol 500 mg x 20 tabletas"></label>
+        <label class="campo">Descripción (opcional) <input type="text" name="descripcion" value="${esc(p?.descripcion)}"></label>
+        <div class="dos">
+            <label class="campo">Precio (S/) <input type="number" name="precio" min="0" step="0.01" inputmode="decimal" value="${p?.precio ?? ''}" required></label>
+            <label class="campo">Vencimiento (opcional) <input type="date" name="fechaVencimiento" value="${p?.fechaVencimiento?.slice(0, 10) || ''}"></label>
+            ${p ? '' : '<label class="campo">Stock inicial <input type="number" name="stock" min="0" step="1" inputmode="numeric" value="0"></label>'}
+            <label class="campo">Stock mínimo <input type="number" name="stockMinimo" min="0" step="1" inputmode="numeric" value="${p?.stockMinimo ?? 5}" required></label>
+            <label class="campo">Categoría <select name="categoria">${opciones(categorias, p?.categoria?._id)}</select></label>
+            <label class="campo">Proveedor <select name="proveedor">${opciones(proveedores, p?.proveedor?._id)}</select></label>
+        </div>
+        <fieldset class="elegir"><legend>Envase</legend>${['caja', 'frasco', 'sobre'].map((f) =>
+        `<label><input type="radio" name="envase" value="${f}"><span class="dibujo"></span>${f[0].toUpperCase()}${f.slice(1)}</label>`).join('')}</fieldset>
+        <label class="marcar"><input type="checkbox" name="requiereReceta" ${p?.requiereReceta ? 'checked' : ''}> Requiere receta médica</label>
+        <div class="error" role="alert" hidden></div>
+        <button class="boton grande">${p ? 'Guardar cambios' : 'Crear producto'}</button>
+    </form>`, 'lado')
+    const formulario = dialogo.querySelector('form')
+    const campos = formulario.elements
+
+    // El envase se propone según el nombre hasta que se elige uno a mano
+    let elegidoAMano = Boolean(p?.envase)
+    const dibujar = () => {
+        const categoria = categorias.find((c) => c._id === campos.categoria.value)
+        if (!elegidoAMano) campos.envase.value = forma({ nombre: campos.nombre.value })
+        formulario.querySelectorAll('.elegir label').forEach((opcion) => {
+            opcion.querySelector('.dibujo').innerHTML = envase({ envase: opcion.querySelector('input').value, categoria })
+        })
+    }
+    if (elegidoAMano) campos.envase.value = p.envase
+    dibujar()
+    campos.nombre.addEventListener('input', dibujar)
+    campos.categoria.addEventListener('input', dibujar)
+    formulario.querySelector('.elegir').addEventListener('input', () => { elegidoAMano = true })
+
+    formulario.addEventListener('submit', async (e) => {
+        e.preventDefault()
+        const boton = formulario.querySelector('.grande')
+        const cuerpo = {
+            nombre: campos.nombre.value.trim(),
+            descripcion: campos.descripcion.value.trim(),
+            precio: Number(campos.precio.value),
+            stockMinimo: Number(campos.stockMinimo.value),
+            fechaVencimiento: campos.fechaVencimiento.value || null,
+            categoria: campos.categoria.value || null,
+            proveedor: campos.proveedor.value || null,
+            envase: campos.envase.value,
+            requiereReceta: campos.requiereReceta.checked
+        }
+        if (!p) cuerpo.stock = Number(campos.stock.value || 0)
+        boton.disabled = true
+        try {
+            await api(p ? `/productos/${p._id}` : '/productos', { metodo: p ? 'PUT' : 'POST', cuerpo })
+            dialogo.close()
+            toast(`${cuerpo.nombre}: ${p ? 'cambios guardados' : 'producto creado'}`, 'bien')
+            await cargar()
+        } catch (error) {
+            mostrarError(dialogo.querySelector('.error'), error.message)
+            boton.disabled = false
+        }
+    })
+}
+
+async function cargarOpciones() {
+    try {
+        [categorias, proveedores] = await Promise.all([api('/categorias'), esAdmin ? api('/proveedores') : []])
+        $('filtroCategoria').insertAdjacentHTML('beforeend', categorias.map((c) => `<option value="${c._id}">${esc(c.nombre)}</option>`).join(''))
+    } catch (error) {
+        mostrarError($('error'), error.message)
+    }
 }
 
 if (usuario) {
-    llenarSelects().then(cargar).catch((error) => mostrar('error', error.message))
-    let espera
-    socket?.on('stock:actualizado', () => {
-        clearTimeout(espera)
-        espera = setTimeout(cargar, 400)
-    })
+    document.querySelector('.lista').classList.toggle('sin-entrada', !puedeEntrada)
+    $('btnNuevo').hidden = !esAdmin
+    $('btnNuevo').addEventListener('click', () => abrirProducto(null))
+    cargarOpciones()
+    cargar()
+    alCambiarStock(cargar)
 }

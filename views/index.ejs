@@ -9,12 +9,16 @@
     <link rel="preload" href="/fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-    <div class="login-caja card">
-        <h1 class="marca"><img src="/img/logo.svg" width="276" height="60" alt="FarmaStock"></h1>
-        <p class="lema">Sistema de gestión de inventario y ventas</p>
-        <a class="btn" id="entrar" href="/login.html">Ingresar al sistema</a>
+<body class="ingreso">
+    <div class="ingreso-estante" aria-hidden="true">
+        <div class="estantes" id="estantes"></div>
+        <p>Lo que hay, lo que falta y lo que está por vencer.</p>
     </div>
+    <main class="ingreso-datos">
+        <h1><img src="/img/logo.svg" width="258" height="56" alt="FarmaStock"></h1>
+        <p class="sub">Inventario y punto de venta para tu botica.</p>
+        <a class="boton grande" id="entrar" href="/login.html">Ingresar al sistema</a>
+    </main>
     <script type="module" src="/js/inicio.js"></script>
 </body>
 </html>

@@ -56,21 +56,15 @@ export const esc = (valor) => String(valor ?? '').replace(/[&<>"']/g, (c) => (
 
 export const moneda = (n) => 'S/ ' + Number(n || 0).toFixed(2)
 
-export const fechaCorta = (valor) => (valor ? new Date(valor).toLocaleDateString('es-PE') : '—')
+// El vencimiento es un día sin hora guardado en UTC: en hora de Perú se vería el día anterior
+export const fechaVence = (valor) => (valor
+    ? new Date(valor).toLocaleDateString('es-PE', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+    : 'No vence')
 export const fechaHora = (valor) => (valor ? new Date(valor).toLocaleString('es-PE', { dateStyle: 'short', timeStyle: 'short' }) : '—')
 
 // Fecha local en formato YYYY-MM-DD para inputs type="date"
-export function hoyISO() {
-    const d = new Date()
+export function hoyISO(d = new Date()) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
-// Semáforo de stock: rojo = en o bajo el mínimo, amarillo = cerca del mínimo, verde = normal
-export function estadoStock(p) {
-    if (p.stock === 0) return { clase: 'mal', texto: 'Agotado' }
-    if (p.stock <= p.stockMinimo) return { clase: 'mal', texto: 'Stock bajo' }
-    if (p.stock <= p.stockMinimo * 1.5) return { clase: 'aviso', texto: 'Cerca del mínimo' }
-    return { clase: 'ok', texto: 'Normal' }
 }
 
 // Vencimiento: null si no aplica o está lejos
@@ -81,5 +75,3 @@ export function estadoVencimiento(p, dias = 30) {
     if (restante <= dias) return { clase: 'aviso', texto: `Vence en ${Math.ceil(restante)} d`, vencido: false }
     return null
 }
-
-export const badge = (estado) => `<span class="badge ${estado.clase}">${esc(estado.texto)}</span>`

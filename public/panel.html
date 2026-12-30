@@ -9,31 +9,16 @@
     <link rel="preload" href="/fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-    <header class="topbar" id="topbar"></header>
-    <main>
-        <h1>Panel</h1>
-        <div id="error" class="error oculto" role="alert"></div>
-
-        <section class="tarjetas" id="tarjetas"></section>
-
-        <div class="grid2">
-            <section class="card" id="seccionAlertas">
-                <h2>Productos por reponer <span class="badge mal" id="contadorAlertas">0</span></h2>
-                <p class="mini">Se actualiza en tiempo real cuando una venta lleva un producto a su stock mínimo.</p>
-                <div id="listaAlertas"></div>
-            </section>
-
-            <section class="card" id="seccionVencimientos">
-                <h2>Vencidos y por vencer (30 días)</h2>
-                <div id="listaVencimientos"></div>
-            </section>
-        </div>
-
-        <section class="card" id="seccionTop">
-            <h2>Más vendidos (últimos 30 días)</h2>
-            <div id="listaTop"></div>
-        </section>
+<body class="app">
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <aside class="lateral" id="lateral"></aside>
+    <main id="contenido" tabindex="-1">
+        <header class="titulo">
+            <div><h1>Hoy en la botica</h1><p id="fecha"></p></div>
+            <a class="boton" id="btnVender" href="/pos.html" hidden><svg class="i" aria-hidden="true"><use href="/img/iconos.svg#mas"/></svg>Nueva venta</a>
+        </header>
+        <div id="error" class="error" role="alert" hidden></div>
+        <div class="panel" id="panel"></div>
     </main>
 
     <script src="/socket.io/socket.io.js"></script>

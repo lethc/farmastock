@@ -9,37 +9,44 @@
     <link rel="preload" href="/fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/styles.css">
 </head>
-<body>
-    <header class="topbar" id="topbar"></header>
-    <main>
-        <h1>Punto de venta</h1>
-        <div class="pos">
-            <section class="card">
-                <h2>Buscar producto</h2>
-                <input type="search" id="busqueda" class="crece" style="width:100%" placeholder="Nombre del producto (Enter agrega el primero)" autocomplete="off" autofocus>
-                <p class="mini">Atajos: Enter agrega el primer resultado · clic en un producto lo agrega.</p>
-                <div id="resultados"></div>
+<body class="app">
+    <a class="saltar" href="#contenido">Saltar al contenido</a>
+    <aside class="lateral" id="lateral"></aside>
+    <main id="contenido" tabindex="-1">
+        <h1 class="sr">Punto de venta</h1>
+        <div class="vender">
+            <section class="mostrador" id="mostrador" aria-label="Productos">
+                <label class="buscador"><svg class="i" aria-hidden="true"><use href="/img/iconos.svg#buscar"/></svg><span class="sr">Buscar producto</span>
+                    <input type="search" id="busqueda" placeholder="Busca un producto" autocomplete="off">
+                    <kbd>Enter agrega el primero</kbd></label>
+                <div class="chips" id="categorias" role="group" aria-label="Categorías"></div>
+                <div id="error" class="error" role="alert" hidden></div>
+                <ul class="rejilla" id="resultados"></ul>
+                <p class="sub" id="hayMas" hidden>Hay más productos: escribe un nombre para encontrarlos.</p>
             </section>
 
-            <section class="card">
-                <h2>Venta actual</h2>
-                <div id="carrito"></div>
-
-                <label>Cliente (opcional)
-                    <input type="search" id="buscaCliente" list="listaClientes" placeholder="Buscar por DNI o nombre" autocomplete="off">
-                </label>
-                <datalist id="listaClientes"></datalist>
-                <p class="mini" id="clienteElegido">Venta sin cliente</p>
-
-                <div class="total-linea"><span>Total</span><span id="total">S/ 0.00</span></div>
-                <div id="mensaje" class="error oculto" role="alert"></div>
-                <button class="grande" id="btnRegistrar" disabled>Registrar venta</button>
-                <button class="sec chico" id="btnLimpiar" style="margin-top:.5rem">Vaciar venta</button>
-
-                <div id="comprobante" class="exito oculto"></div>
+            <section class="venta" id="venta" aria-labelledby="tituloVenta">
+                <div id="armado">
+                    <div class="venta-cabeza">
+                        <h2 id="tituloVenta" tabindex="-1">Venta actual</h2>
+                        <button type="button" class="enlace" id="btnLimpiar" hidden>Vaciar</button>
+                        <button type="button" class="redondo solo-movil" data-cerrar-venta aria-label="Cerrar"><svg class="i" aria-hidden="true"><use href="/img/iconos.svg#cerrar"/></svg></button>
+                    </div>
+                    <div class="lineas" id="carrito"></div>
+                    <label class="campo">Cliente (opcional)
+                        <input type="search" id="buscaCliente" list="listaClientes" placeholder="DNI o nombre" autocomplete="off"></label>
+                    <datalist id="listaClientes"></datalist>
+                    <p class="cliente" id="clienteElegido" role="status"></p>
+                    <div class="total"><span>Total</span><strong id="total">S/ 0.00</strong></div>
+                    <div id="mensaje" class="error" role="alert" hidden></div>
+                    <button type="button" class="boton grande" id="btnRegistrar" disabled>Registrar venta</button>
+                </div>
+                <div class="comprobante" id="comprobante" role="status" hidden></div>
             </section>
         </div>
     </main>
+
+    <div class="barra-venta" id="barraVenta" hidden><button type="button" class="boton grande" id="btnVerVenta"></button></div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script type="module" src="/js/pos.js"></script>

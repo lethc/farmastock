@@ -20,6 +20,8 @@ const productSchema = new Schema({
     // Por debajo (o igual) de este valor se dispara la alerta de reposición
     stockMinimo: { type: Number, default: 5, min: [0, 'El stock mínimo no puede ser negativo'], validate: entero },
     fechaVencimiento: Date,
+    // Forma con la que se dibuja. Es opcional: sin ella, la interfaz la deduce del nombre.
+    envase: { type: String, enum: { values: ['caja', 'frasco', 'sobre'], message: 'Envase no válido' } },
     requiereReceta: { type: Boolean, default: false },
     categoria: { type: Schema.Types.ObjectId, ref: 'Category' },
     proveedor: { type: Schema.Types.ObjectId, ref: 'Supplier' },

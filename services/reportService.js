@@ -37,6 +37,11 @@ class ReportService {
             Product.countDocuments({ activo: true, fechaVencimiento: { $lt: ahora } })
         ])
 
+        // La forma y la categoría permiten dibujar cada producto en el panel
+        const dibujos = new Map((await Product.find({ _id: { $in: topProductos.map((p) => p._id) } })
+            .select('envase categoria')
+            .populate('categoria', 'nombre color simbolo')).map((p) => [String(p._id), p]))
+
         const ventasHoy = hoy[0] || { cantidad: 0, total: 0 }
         return {
             ventasHoy: {
@@ -45,7 +50,11 @@ class ReportService {
                 ticketPromedio: ventasHoy.cantidad ? ventasHoy.total / ventasHoy.cantidad : 0
             },
             tiempoPromedioVentaSeg: atencion[0] ? Math.round(atencion[0].promedioMs / 1000) : null,
-            topProductos: topProductos.map(({ _id, nombre, unidades, monto }) => ({ id: _id, nombre, unidades, monto })),
+            topProductos: topProductos.map(({ _id, nombre, unidades, monto }) => ({
+                id: _id, nombre, unidades, monto,
+                envase: dibujos.get(String(_id))?.envase,
+                categoria: dibujos.get(String(_id))?.categoria
+            })),
             inventario: { bajoStock, sinStock, porVencer, vencidos }
         }
     }
