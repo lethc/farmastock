@@ -1,7 +1,7 @@
 {
-  "name": "nova-salud",
+  "name": "farmastock",
   "version": "1.0.0",
-  "description": "Software web de gestión de inventario y venta para la botica Nova Salud",
+  "description": "FarmaStock: software web de gestión de inventario y venta para boticas",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",

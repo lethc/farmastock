@@ -4,12 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><%= title %></title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <meta name="theme-color" content="#ffffff">
+    <link rel="preload" href="/fonts/lexend.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/css/styles.css">
 </head>
 <body>
     <div class="login-caja card">
-        <div class="marca"><%= title %></div>
-        <p class="vacio">Sistema de gestión de inventario y ventas</p>
+        <h1 class="marca"><img src="/img/logo.svg" width="276" height="60" alt="FarmaStock"></h1>
+        <p class="lema">Sistema de gestión de inventario y ventas</p>
         <a class="btn" id="entrar" href="/login.html">Ingresar al sistema</a>
     </div>
     <script type="module" src="/js/inicio.js"></script>

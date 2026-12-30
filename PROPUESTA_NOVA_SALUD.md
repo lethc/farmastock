@@ -130,7 +130,7 @@ flowchart LR
     VEN([Vendedor])
     ALM([Almacén])
 
-    subgraph Sistema["Sistema web Nova Salud"]
+    subgraph Sistema["Sistema web FarmaStock"]
         U1[Iniciar sesión]
         U2[Registrar venta]
         U3[Consultar productos y stock]

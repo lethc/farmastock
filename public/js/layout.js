@@ -46,7 +46,7 @@ export function iniciarPagina() {
         .map((m) => `<a href="${m.href}" class="${window.location.pathname === m.href ? 'activo' : ''}">${m.texto}</a>`)
         .join('')
     document.getElementById('topbar').innerHTML = `
-        <span class="marca">Nova Salud</span>
+        <a class="marca" href="/panel.html"><img src="/img/logo.svg" width="166" height="36" alt="FarmaStock"></a>
         <nav>${enlaces}</nav>
         <span class="sesion">
             ${esc(usuario.nombre)} <span class="rol">${esc(NOMBRE_ROL[usuario.rol] || usuario.rol)}</span>

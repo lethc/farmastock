@@ -34,7 +34,7 @@ app.set('view engine', 'ejs')
 app.use(express.static(path.join(__dirname, 'public')))
 
 app.get('/', (req, res) => {
-    res.render('index', { title: 'Nova Salud' })
+    res.render('index', { title: 'FarmaStock' })
 })
 
 app.use('/auth', authRouter)
@@ -66,7 +66,7 @@ async function iniciar() {
         process.exit(1)
     }
     server.listen(config.port, () => {
-        console.log(`Nova Salud ejecutándose en http://localhost:${config.port}`)
+        console.log(`FarmaStock ejecutándose en http://localhost:${config.port}`)
     })
 }
 

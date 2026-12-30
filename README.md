@@ -1,6 +1,8 @@
-# Nova Salud — gestión de inventario y venta
+# FarmaStock — gestión de inventario y venta
 
-Software web para una botica: inventario centralizado, registro de ventas con descuento automático de stock, alertas de reposición en tiempo real y una pantalla de venta rápida. Implementa la propuesta de [PROPUESTA_NOVA_SALUD.md](PROPUESTA_NOVA_SALUD.md).
+<img src="capturas/logo.png" alt="FarmaStock" width="430">
+
+Software web para una botica: inventario centralizado, registro de ventas con descuento automático de stock, alertas de reposición en tiempo real y una pantalla de venta rápida. Implementa la propuesta de [PROPUESTA_NOVA_SALUD.md](PROPUESTA_NOVA_SALUD.md): Nova Salud es la botica del caso práctico, y por eso los usuarios y la base de datos de ejemplo llevan su nombre.
 
 **Stack:** Node.js + Express 5 · MongoDB + Mongoose · JWT + bcrypt · Socket.IO · HTML/JS en `public/` y EJS.
 

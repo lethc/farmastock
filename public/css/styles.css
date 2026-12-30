@@ -1,59 +1,74 @@
+/* Lexend, servida desde el propio proyecto (licencia OFL en public/fonts) */
+@font-face {
+    font-family: Lexend;
+    src: url(/fonts/lexend.woff2) format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+/* Los verdes salen de la caja del logo: frente, solapas y costado */
 :root {
-    --verde: #0f766e;
-    --verde-oscuro: #115e59;
-    --verde-claro: #ccfbf1;
-    --fondo: #f1f5f4;
-    --texto: #1f2937;
-    --gris: #6b7280;
-    --borde: #d1d9d8;
+    --verde: #027f70;
+    --verde-oscuro: #01555c;
+    --turquesa: #03cabf; /* solo decorativo: con texto no alcanza el contraste */
+    --verde-claro: #d2f5f2;
+    --fondo: #f0f7f6;
+    --texto: #10363a;
+    --gris: #526467;
+    --borde: #cfdedc;
+    --borde-campo: #7c9396;
     --blanco: #fff;
     --rojo: #b91c1c;
     --rojo-claro: #fee2e2;
-    --ambar: #b45309;
+    --ambar: #92400e;
     --ambar-claro: #fef3c7;
-    --ok: #166534;
-    --ok-claro: #dcfce7;
-    --radio: 8px;
+    /* Verde limón: así "Normal" no se confunde con el verde de la marca */
+    --ok: #3f6212;
+    --ok-claro: #ecfccb;
+    --radio: 10px;
 }
 
 * { box-sizing: border-box; }
 
 body {
     margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: Lexend, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     background: var(--fondo);
     color: var(--texto);
-    line-height: 1.4;
+    line-height: 1.45;
+    font-weight: 350;
+    accent-color: var(--verde);
 }
 
-h1, h2, h3 { margin: 0 0 .5rem; }
-h1 { font-size: 1.5rem; }
+h1, h2, h3 { margin: 0 0 .5rem; color: var(--verde-oscuro); font-weight: 600; letter-spacing: -.01em; }
+h1 { font-size: 1.6rem; }
 h2 { font-size: 1.15rem; }
 
 a { color: var(--verde); }
 
 /* ---------- Barra superior ---------- */
 .topbar {
-    background: var(--verde);
-    color: var(--blanco);
+    background: var(--blanco);
+    border-bottom: 3px solid var(--turquesa);
     display: flex;
     align-items: center;
-    gap: 1rem;
-    padding: .5rem 1rem;
+    gap: .5rem 1.25rem;
+    padding: .6rem 1.25rem;
     flex-wrap: wrap;
 }
-.topbar .marca { font-weight: 700; font-size: 1.1rem; margin-right: .5rem; }
+.topbar .marca { display: block; border-radius: 4px; }
+.topbar .marca img { display: block; }
 .topbar nav { display: flex; gap: .25rem; flex-wrap: wrap; flex: 1; }
 .topbar nav a {
-    color: var(--blanco);
+    color: var(--verde-oscuro);
     text-decoration: none;
     padding: .4rem .75rem;
     border-radius: var(--radio);
 }
-.topbar nav a:hover { background: var(--verde-oscuro); }
-.topbar nav a.activo { background: var(--verde-oscuro); font-weight: 600; }
+.topbar nav a:hover { background: var(--fondo); }
+.topbar nav a.activo { background: var(--verde-claro); font-weight: 500; }
 .topbar .sesion { display: flex; align-items: center; gap: .75rem; font-size: .9rem; }
-.topbar .rol { background: var(--verde-oscuro); padding: .1rem .5rem; border-radius: 999px; font-size: .8rem; }
+.topbar .rol { background: var(--verde-oscuro); color: var(--blanco); padding: .1rem .5rem; border-radius: 999px; font-size: .8rem; }
 
 main { max-width: 1200px; margin: 0 auto; padding: 1rem; }
 
@@ -68,7 +83,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 1rem; }
 
 .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: .75rem; margin-bottom: 1rem; }
 .tarjeta { background: var(--blanco); border: 1px solid var(--borde); border-radius: var(--radio); padding: .9rem 1rem; }
-.tarjeta .valor { font-size: 1.7rem; font-weight: 700; }
+.tarjeta .valor { font-size: 1.7rem; font-weight: 600; }
 .tarjeta .etiqueta { color: var(--gris); font-size: .85rem; }
 .tarjeta.alerta .valor { color: var(--rojo); }
 .tarjeta.aviso .valor { color: var(--ambar); }
@@ -83,6 +98,7 @@ button, .btn {
     border-radius: var(--radio);
 }
 .btn { display: inline-block; text-decoration: none; }
+.btn:hover { background: var(--verde-oscuro); }
 button:hover:not(:disabled) { background: var(--verde-oscuro); }
 button:disabled { opacity: .5; cursor: not-allowed; }
 button.sec { background: var(--blanco); color: var(--verde); }
@@ -95,13 +111,14 @@ button.grande { padding: .8rem 1.2rem; font-size: 1.1rem; width: 100%; }
 input, select, textarea {
     font: inherit;
     padding: .45rem .6rem;
-    border: 1px solid var(--borde);
+    border: 1px solid var(--borde-campo);
     border-radius: var(--radio);
     background: var(--blanco);
     color: var(--texto);
     max-width: 100%;
 }
-input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--verde); outline-offset: 1px; }
+::placeholder { color: #5f7275; opacity: 1; }
+input:focus, select:focus, textarea:focus, button:focus-visible, a:focus-visible { outline: 2px solid var(--verde); outline-offset: 1px; }
 
 label { display: block; font-size: .85rem; color: var(--gris); margin-bottom: .75rem; }
 label input, label select, label textarea { display: block; width: 100%; margin-top: .2rem; color: var(--texto); font-size: 1rem; }
@@ -111,12 +128,12 @@ label.check input { width: auto; margin: 0; }
 .barra { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
 .barra .crece { flex: 1; min-width: 180px; }
 
-table { width: 100%; border-collapse: collapse; background: var(--blanco); }
+table { width: 100%; border-collapse: collapse; background: var(--blanco); font-size: .94rem; }
 th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid var(--borde); vertical-align: middle; }
-th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--gris); background: #f8fafa; }
-td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--gris); background: #f6faf9; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tabla-scroll { overflow-x: auto; border: 1px solid var(--borde); border-radius: var(--radio); }
-.acciones { display: flex; gap: .3rem; flex-wrap: wrap; }
+.acciones { display: flex; gap: .3rem; flex-wrap: wrap; min-width: 9.5rem; }
 
 .badge { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .78rem; font-weight: 600; }
 .badge.ok { background: var(--ok-claro); color: var(--ok); }
@@ -129,6 +146,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .exito { color: var(--ok); background: var(--ok-claro); padding: .5rem .75rem; border-radius: var(--radio); margin: .5rem 0; }
 .oculto { display: none !important; }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.grid2 > *, .pos > * { min-width: 0; }
 .mini { font-size: .85rem; color: var(--gris); }
 
 dialog {
@@ -151,11 +169,14 @@ dialog .pie { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 
     padding: .65rem .85rem;
     font-size: .92rem;
 }
-.toast.info { border-left-color: var(--verde); }
+.toast.info { border-left-color: var(--turquesa); }
 
 /* ---------- Login ---------- */
-.login-caja { max-width: 380px; margin: 12vh auto 0; }
-.login-caja .marca { text-align: center; color: var(--verde); font-size: 1.8rem; font-weight: 800; margin-bottom: 1rem; }
+.login-caja { width: min(400px, 100% - 2rem); margin: 12vh auto 0; padding: 2rem 1.75rem 1.75rem; border-radius: 16px; }
+.login-caja .marca { margin: 0 0 1.5rem; }
+.login-caja .marca img { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+.login-caja .lema { text-align: center; color: var(--gris); margin: 0 0 1.5rem; }
+.login-caja .btn { display: block; text-align: center; padding: .8rem 1.2rem; }
 
 /* ---------- Punto de venta ---------- */
 .pos { display: grid; grid-template-columns: 1.2fr 1fr; gap: 1rem; align-items: start; }
@@ -170,8 +191,16 @@ dialog .pie { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 
 .resultado .meta { font-size: .8rem; color: var(--gris); }
 .cant { display: inline-flex; align-items: center; gap: .25rem; }
 .cant input { width: 3.6rem; text-align: center; padding: .25rem; }
-.total-linea { display: flex; justify-content: space-between; font-size: 1.6rem; font-weight: 700; margin: .75rem 0; }
+.total-linea { display: flex; justify-content: space-between; font-size: 1.6rem; font-weight: 600; margin: .75rem 0; }
 
 @media (max-width: 800px) {
     .pos, .grid2 { grid-template-columns: 1fr; }
+
+    /* Logo y sesión en una línea; el menú debajo, a todo el ancho */
+    .topbar { padding: .6rem 1rem; }
+    .topbar .marca img { width: 138px; height: auto; }
+    .topbar .sesion { margin-left: auto; font-size: 0; gap: .5rem; }
+    .topbar .rol, .topbar .sesion button { font-size: .8rem; }
+    .topbar nav { order: 1; flex-basis: 100%; }
+    .topbar nav a { padding: .4rem .6rem; font-size: .92rem; }
 }
